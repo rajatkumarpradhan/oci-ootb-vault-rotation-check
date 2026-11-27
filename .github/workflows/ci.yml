@@ -1,0 +1,27 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Demo - messy export fails the gate
+        run: |
+          set +e
+          python -m vrc_check run-all examples/secrets_messy.json
+          code=$?
+          echo "demo exit code: $code"
+          test "$code" -eq 2
+      - name: Demo - clean export passes the gate
+        run: python -m vrc_check run-all examples/secrets_clean.json
